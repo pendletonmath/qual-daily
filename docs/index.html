@@ -20,15 +20,19 @@ details.sol summary{display:inline-block;list-style:none;cursor:pointer;padding:
 details.sol summary::-webkit-details-marker{display:none}
 details.sol[open] summary{background:var(--ac);color:var(--card)}
 details.sol .card{margin-top:12px}
-nav{display:flex;justify-content:space-between;margin-top:26px;font-size:.9rem}
-footer{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);color:var(--mut);font-size:.8rem}
-footer summary{cursor:pointer;display:inline}
-footer ul{list-style:none;padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:4px 12px}
+.pill,details.arch summary{display:inline-block;list-style:none;cursor:pointer;padding:7px 16px;border:1px solid var(--line);border-radius:20px;color:var(--fg);background:var(--card);font-size:.9rem;box-shadow:0 1px 2px #0001}
+.pill:hover,details.arch summary:hover{border-color:var(--ac);color:var(--ac);text-decoration:none}
+details.arch summary::-webkit-details-marker{display:none}
+details.arch[open] summary{border-color:var(--ac);color:var(--ac)}
+nav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:26px}
+nav .sp{flex:1;display:flex}nav .sp:last-child{justify-content:flex-end}
+details.arch{text-align:center;margin-top:18px}
+details.arch ul{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px 10px;text-align:left}
+footer{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);color:var(--mut);font-size:.8rem}
 </style></head><body><main>
 <header><h1>Daily Qual Problem</h1><span class="date" id="date"></span></header>
 <div id="app"></div>
 <footer>
-<details><summary>Archive</summary><ul id="arch"></ul></details>
 <p>Problems from <a href="https://www.math.rutgers.edu/academics/graduate-program/program-requirements/requirements-for-the-doctoral-degree/written-qualifying-exam">Rutgers Mathematics</a> written qualifying exams.</p>
 </footer>
 </main>
@@ -48,7 +52,8 @@ fetch("problems.json").then(r=>r.json()).then(({start,problems})=>{
   app.innerHTML=`<div class="card"><img class="prob" src="${p.image}" alt="Qualifying exam problem"></div>
   <p class="meta">${p.exam} · ${p.sessionName} · Problem ${p.number} · <a href="${p.source}">exam PDF</a></p>
   ${p.solution?`<details class="sol"><summary>Show solution</summary><div class="card"><img class="prob" src="${p.solution}" alt="Solution"></div></details>`:""}
-  <nav><span>${prev?`<a href="?d=${prev}">← Previous</a>`:""}</span><span>${next?`<a href="?d=${next}">Next →</a>`:""}</span></nav>`;
+  <nav><span class="sp">${prev?`<a class="pill" href="?d=${prev}">← Previous</a>`:""}</span><span class="sp">${next?`<a class="pill" href="?d=${next}">Next →</a>`:""}</span></nav>
+  <details class="arch" id="archd"><summary>Archive</summary><ul id="arch"></ul></details>`;
   for(let i=Math.round((utc(today)-n0)/DAY);i>=0;i--){const s=ymd(n0+i*DAY);
     arch.insertAdjacentHTML("beforeend",`<li><a href="?d=${s}">${s}</a></li>`)}
 });
