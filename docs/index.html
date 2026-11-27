@@ -12,7 +12,7 @@ h1{font-size:1.3rem;margin:0}.sub{color:var(--mut);margin:.2rem 0 1.2rem}
 .prob{display:block;max-width:100%;height:auto;margin:auto}
 .meta{margin:.8rem 0;color:var(--mut)}a{color:var(--ac)}
 nav{display:flex;gap:12px;justify-content:space-between;margin:1rem 0}
-details{margin-top:2rem}summary{cursor:pointer}
+details{margin-top:2rem}.sol{margin:1rem 0}.sol summary{font-weight:600}.sol .card{margin-top:.6rem}summary{cursor:pointer}
 ul{columns:2;padding-left:1.2rem}li{margin:.2rem 0}
 </style></head><body><main>
 <h1>Daily Qual Problem</h1>
@@ -35,6 +35,7 @@ fetch("problems.json").then(r=>r.json()).then(({start,problems})=>{
   app.innerHTML=`<div class="meta"><b>${d}</b> · Day ${dayNo}${d===today?" (today)":""}</div>
   <div class="card"><img class="prob" src="${p.image}" alt="Qualifying exam problem"></div>
   <p class="meta">${p.exam} · ${p.sessionName} · Problem ${p.number} · <a href="${p.source}">original exam PDF</a></p>
+  ${p.solution?`<details class="sol"><summary>Show solution</summary><div class="card"><img class="prob" src="${p.solution}" alt="Solution"></div><p class="meta">Solution as included in the Rutgers PDF.</p></details>`:`<p class="meta"><i>No solution available for this problem yet.</i></p>`}
   <nav><span>${prev?`<a href="?d=${prev}">← previous day</a>`:""}</span><span>${next?`<a href="?d=${next}">next day →</a>`:`<a href="./">today</a>`}</span></nav>`;
   const days=Math.round((utc(today)-n0)/DAY);
   for(let i=days;i>=0;i--){const s=ymd(n0+i*DAY),q=problems[idx(s)];
