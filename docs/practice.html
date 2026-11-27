@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qual Practice Arena</title>
+<style>
+:root{--bg:#15122e;--panel:#241d52;--ink:#0b0920;--y:#ffd23f;--p:#ff4f8b;--t:#2ee6c5;--fg:#f4f1ff;--mut:#a9a2d6}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 20% 0,#2b2170 0,var(--bg) 55%) fixed;color:var(--fg);font:16px/1.45 "Trebuchet MS",system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:22px 16px 56px}
+a{color:var(--t)}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{margin:0;font:900 1.6rem/1 "Arial Black",Impact,sans-serif;letter-spacing:.02em;text-transform:uppercase;color:var(--y);text-shadow:3px 3px 0 var(--p)}
+.btn{font:800 .95rem "Trebuchet MS",sans-serif;cursor:pointer;color:var(--ink);background:var(--y);border:3px solid var(--ink);border-radius:12px;padding:9px 16px;box-shadow:0 5px 0 var(--ink);text-decoration:none;display:inline-block;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.btn.t{background:var(--t)}.btn.p{background:var(--p);color:#fff}.btn.g{background:#fff}
+.btn.big{font-size:1.15rem;padding:13px 26px}
+.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 8px}
+.stat{background:var(--panel);border:3px solid var(--ink);border-radius:12px;box-shadow:0 4px 0 var(--ink);padding:8px 10px;text-align:center}
+.stat b{display:block;font:900 1.4rem "Arial Black",sans-serif;color:var(--y)}.stat span{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+.bar{height:14px;background:var(--panel);border:3px solid var(--ink);border-radius:10px;overflow:hidden;margin-bottom:16px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--t),var(--y));transition:width .5s}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.chip{cursor:pointer;font-weight:800;font-size:.85rem;padding:6px 14px;border-radius:20px;border:3px solid var(--ink);background:var(--panel);color:var(--fg)}
+.chip.on{background:var(--t);color:var(--ink)}
+.card{background:#fff;border:4px solid var(--ink);border-radius:14px;box-shadow:0 7px 0 var(--ink);padding:14px;margin-top:18px}
+.card img{display:block;max-width:100%;height:auto;margin:auto}
+.tag{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:16px;color:var(--mut);font-size:.9rem}
+#timer{font:900 1.1rem "Arial Black",sans-serif;color:var(--t)}
+.pop{animation:pop .35s}@keyframes pop{0%{transform:scale(.9);opacity:.3}100%{transform:scale(1);opacity:1}}
+#toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-80px);background:var(--y);color:var(--ink);font-weight:900;border:3px solid var(--ink);border-radius:12px;padding:8px 18px;box-shadow:0 5px 0 var(--ink);transition:transform .3s}
+#toast.show{transform:translate(-50%,0)}
+footer{margin-top:40px;color:var(--mut);font-size:.8rem}
+</style></head><body><main>
+<header><h1>Qual Arena</h1><a class="btn g" href="./">← Daily problem</a></header>
+<div class="hud">
+ <div class="stat"><b id="lvl">1</b><span>Level</span></div>
+ <div class="stat"><b id="streak">0</b><span>Streak</span></div>
+ <div class="stat"><b id="solved">0</b><span>Solved</span></div>
+ <div class="stat"><b id="seen">0</b><span>Seen</span></div>
+</div>
+<div class="bar"><i id="xpbar"></i></div>
+<div class="row" id="filters"></div>
+<div class="row"><button class="btn big p" id="roll">Roll a problem</button><span id="timer"></span></div>
+<div id="stage"></div>
+<footer>Practice problems are random for you alone. Progress is saved in this browser only. Problems from <a href="https://www.math.rutgers.edu/academics/graduate-program/program-requirements/requirements-for-the-doctoral-degree/written-qualifying-exam">Rutgers Mathematics</a> exams.</footer>
+</main><div id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const KEY="qualArena.v1", S=Object.assign({xp:0,streak:0,best:0,solved:0,missed:0,seen:[]},JSON.parse(localStorage.getItem(KEY)||"{}"));
+const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+const F={sess:"all",solOnly:false}; let ALL=[],cur=null,t0=0,tick=null;
+function hud(){const lvl=Math.floor(S.xp/50)+1;$("lvl").textContent=lvl;$("streak").textContent=S.streak;$("solved").textContent=S.solved;$("seen").textContent=S.seen.length+" / "+ALL.length;$("xpbar").style.width=(S.xp%50)*2+"%"}
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),1600)}
+function pool(){return ALL.filter(p=>(F.sess==="all"||p.session===F.sess)&&(!F.solOnly||p.solution))}
+function fmt(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+function show(p){
+  cur=p;location.hash=p.id;clearInterval(tick);t0=Date.now();
+  $("timer").textContent="00:00";tick=setInterval(()=>$("timer").textContent=fmt(Math.floor((Date.now()-t0)/1000)),500);
+  $("stage").innerHTML=`<div class="card pop"><img src="${p.image}" alt="Problem"></div>
+  <div class="tag"><span>${p.exam} · ${p.sessionName} · Problem ${p.number}</span><a href="${p.source}">exam PDF</a></div>
+  <div class="row" id="acts">${p.solution?`<button class="btn t" id="rev">Reveal solution</button>`:""}<button class="btn" id="got">I solved it (+10 XP)</button><button class="btn g" id="miss">Missed it (+3 XP)</button></div>
+  <div id="solbox"></div>`;
+  if(p.solution)$("rev").onclick=()=>{$("solbox").innerHTML=`<div class="card pop"><img src="${p.solution}" alt="Solution"></div>`;$("rev").remove()};
+  $("got").onclick=()=>rate(true);$("miss").onclick=()=>rate(false);
+}
+function rate(ok){
+  clearInterval(tick);const before=Math.floor(S.xp/50);
+  if(!S.seen.includes(cur.id))S.seen.push(cur.id);
+  if(ok){S.solved++;S.streak++;S.best=Math.max(S.best,S.streak);S.xp+=10}else{S.missed++;S.streak=0;S.xp+=3}
+  save();hud();$("acts").innerHTML=`<span>${ok?"Nice! Streak "+S.streak:"Logged. Review it and roll again."}</span>`;
+  toast(Math.floor(S.xp/50)>before?"LEVEL UP! Level "+(before+2):ok?"+10 XP":"+3 XP");
+}
+function roll(){
+  let p=pool();if(!p.length){toast("No problems match filters");return}
+  let fresh=p.filter(x=>!S.seen.includes(x.id));
+  if(!fresh.length){toast("Pool cleared! Starting over");S.seen=S.seen.filter(id=>!p.some(x=>x.id===id));save();fresh=p}
+  show(fresh[Math.floor(Math.random()*fresh.length)]);hud();
+}
+function filters(){
+  const opts=[["all","All"],["alg","Algebra"],["cv","Complex"],["rv","Real"]];
+  $("filters").innerHTML=opts.map(([k,l])=>`<span class="chip ${F.sess===k?"on":""}" data-k="${k}">${l}</span>`).join("")+`<span class="chip ${F.solOnly?"on":""}" data-sol="1">Has solution only</span>`;
+  $("filters").querySelectorAll(".chip").forEach(c=>c.onclick=()=>{if(c.dataset.sol)F.solOnly=!F.solOnly;else F.sess=c.dataset.k;filters()});
+}
+fetch("problems.json").then(r=>r.json()).then(({problems})=>{
+  ALL=problems;filters();hud();$("roll").onclick=roll;
+  const h=location.hash.slice(1),p=ALL.find(x=>x.id===h);if(p)show(p);
+});
+</script></body></html>
