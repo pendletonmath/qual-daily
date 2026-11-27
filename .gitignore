@@ -1,0 +1,5 @@
+.venv/
+raw_pdfs/
+scripts/page.html
+__pycache__/
+.DS_Store

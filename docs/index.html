@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily Qual Problem</title>
+<style>
+:root{--bg:#f6f5f1;--fg:#1b1b1b;--mut:#666;--card:#fff;--ac:#8a1c2b}
+@media(prefers-color-scheme:dark){:root{--bg:#161616;--fg:#e8e8e8;--mut:#999;--card:#222;--ac:#e08a96}.prob{filter:invert(1) hue-rotate(180deg)}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:1.3rem;margin:0}.sub{color:var(--mut);margin:.2rem 0 1.2rem}
+.card{background:var(--card);border-radius:8px;padding:12px;box-shadow:0 1px 4px #0002}
+.prob{display:block;max-width:100%;height:auto;margin:auto}
+.meta{margin:.8rem 0;color:var(--mut)}a{color:var(--ac)}
+nav{display:flex;gap:12px;justify-content:space-between;margin:1rem 0}
+details{margin-top:2rem}summary{cursor:pointer}
+ul{columns:2;padding-left:1.2rem}li{margin:.2rem 0}
+</style></head><body><main>
+<h1>Daily Qual Problem</h1>
+<p class="sub">Rutgers Math PhD written qualifying exam · one problem per day (US Eastern) · same for everyone</p>
+<div id="app"></div>
+<details><summary>Archive of past days</summary><ul id="arch"></ul></details>
+<p class="meta">Problems come from <a href="https://www.math.rutgers.edu/academics/graduate-program/program-requirements/requirements-for-the-doctoral-degree/written-qualifying-exam">published Rutgers exams</a>. All credit to the Rutgers Mathematics Department.</p>
+</main>
+<script>
+const DAY=864e5, utc=s=>Date.parse(s+"T00:00:00Z");
+const ymd=d=>new Date(d).toISOString().slice(0,10);
+const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York"}).format(new Date());
+fetch("problems.json").then(r=>r.json()).then(({start,problems})=>{
+  const N=problems.length, n0=utc(start);
+  const idx=s=>((Math.round((utc(s)-n0)/DAY)%N)+N)%N;
+  let d=new URLSearchParams(location.search).get("d");
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d||"")||d>today||d<start) d=today;
+  const p=problems[idx(d)], dayNo=Math.round((utc(d)-n0)/DAY)+1;
+  const prev=utc(d)-DAY>=n0?ymd(utc(d)-DAY):null, next=d<today?ymd(utc(d)+DAY):null;
+  app.innerHTML=`<div class="meta"><b>${d}</b> · Day ${dayNo}${d===today?" (today)":""}</div>
+  <div class="card"><img class="prob" src="${p.image}" alt="Qualifying exam problem"></div>
+  <p class="meta">${p.exam} · ${p.sessionName} · Problem ${p.number} · <a href="${p.source}">original exam PDF</a></p>
+  <nav><span>${prev?`<a href="?d=${prev}">← previous day</a>`:""}</span><span>${next?`<a href="?d=${next}">next day →</a>`:`<a href="./">today</a>`}</span></nav>`;
+  const days=Math.round((utc(today)-n0)/DAY);
+  for(let i=days;i>=0;i--){const s=ymd(n0+i*DAY),q=problems[idx(s)];
+    arch.insertAdjacentHTML("beforeend",`<li><a href="?d=${s}">${s}</a> — ${q.exam} ${q.sessionName} #${q.number}</li>`)}
+});
+</script></body></html>
