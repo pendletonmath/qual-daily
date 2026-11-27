@@ -3,42 +3,53 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Daily Qual Problem</title>
 <style>
-:root{--bg:#f6f5f1;--fg:#1b1b1b;--mut:#666;--card:#fff;--ac:#8a1c2b}
-@media(prefers-color-scheme:dark){:root{--bg:#161616;--fg:#e8e8e8;--mut:#999;--card:#222;--ac:#e08a96}.prob{filter:invert(1) hue-rotate(180deg)}}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
-main{max-width:860px;margin:0 auto;padding:24px 16px 64px}
-h1{font-size:1.3rem;margin:0}.sub{color:var(--mut);margin:.2rem 0 1.2rem}
-.card{background:var(--card);border-radius:8px;padding:12px;box-shadow:0 1px 4px #0002}
+:root{--bg:#f6f5f1;--fg:#1f1d1a;--mut:#8a857c;--card:#fff;--ac:#8a1c2b;--line:#e4e1d9}
+@media(prefers-color-scheme:dark){:root{--bg:#171614;--fg:#e8e6e1;--mut:#8f8a80;--card:#232220;--ac:#e08a96;--line:#33312d}.prob{filter:invert(1) hue-rotate(180deg)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,sans-serif}
+main{max-width:820px;margin:0 auto;padding:28px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
+h1{font:600 1.15rem Georgia,serif;margin:0;letter-spacing:.01em}
+.date{color:var(--mut);font-size:.9rem}
+.card{background:var(--card);border-radius:10px;padding:14px;box-shadow:0 1px 3px #0001}
 .prob{display:block;max-width:100%;height:auto;margin:auto}
-.meta{margin:.8rem 0;color:var(--mut)}a{color:var(--ac)}
-nav{display:flex;gap:12px;justify-content:space-between;margin:1rem 0}
-details{margin-top:2rem}.sol{margin:1rem 0}.sol summary{font-weight:600}.sol .card{margin-top:.6rem}summary{cursor:pointer}
-ul{columns:2;padding-left:1.2rem}li{margin:.2rem 0}
+.meta{margin:12px 2px;color:var(--mut);font-size:.85rem}
+a{color:var(--ac);text-decoration:none}a:hover{text-decoration:underline}
+details.sol{margin:18px 0}
+details.sol summary{display:inline-block;list-style:none;cursor:pointer;padding:7px 16px;border:1px solid var(--ac);border-radius:20px;color:var(--ac);font-size:.9rem}
+details.sol summary::-webkit-details-marker{display:none}
+details.sol[open] summary{background:var(--ac);color:var(--card)}
+details.sol .card{margin-top:12px}
+nav{display:flex;justify-content:space-between;margin-top:26px;font-size:.9rem}
+footer{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);color:var(--mut);font-size:.8rem}
+footer summary{cursor:pointer;display:inline}
+footer ul{list-style:none;padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:4px 12px}
 </style></head><body><main>
-<h1>Daily Qual Problem</h1>
-<p class="sub">Rutgers Math PhD written qualifying exam · one problem per day (US Eastern) · same for everyone</p>
+<header><h1>Daily Qual Problem</h1><span class="date" id="date"></span></header>
 <div id="app"></div>
-<details><summary>Archive of past days</summary><ul id="arch"></ul></details>
-<p class="meta">Problems come from <a href="https://www.math.rutgers.edu/academics/graduate-program/program-requirements/requirements-for-the-doctoral-degree/written-qualifying-exam">published Rutgers exams</a>. All credit to the Rutgers Mathematics Department.</p>
+<footer>
+<details><summary>Archive</summary><ul id="arch"></ul></details>
+<p>Problems from <a href="https://www.math.rutgers.edu/academics/graduate-program/program-requirements/requirements-for-the-doctoral-degree/written-qualifying-exam">Rutgers Mathematics</a> written qualifying exams.</p>
+</footer>
 </main>
 <script>
 const DAY=864e5, utc=s=>Date.parse(s+"T00:00:00Z");
 const ymd=d=>new Date(d).toISOString().slice(0,10);
 const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York"}).format(new Date());
+const pretty=s=>new Date(utc(s)).toLocaleDateString("en-US",{timeZone:"UTC",weekday:"short",month:"short",day:"numeric",year:"numeric"});
 fetch("problems.json").then(r=>r.json()).then(({start,problems})=>{
   const N=problems.length, n0=utc(start);
   const idx=s=>((Math.round((utc(s)-n0)/DAY)%N)+N)%N;
   let d=new URLSearchParams(location.search).get("d");
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d||"")||d>today||d<start) d=today;
-  const p=problems[idx(d)], dayNo=Math.round((utc(d)-n0)/DAY)+1;
+  const p=problems[idx(d)];
   const prev=utc(d)-DAY>=n0?ymd(utc(d)-DAY):null, next=d<today?ymd(utc(d)+DAY):null;
-  app.innerHTML=`<div class="meta"><b>${d}</b> · Day ${dayNo}${d===today?" (today)":""}</div>
-  <div class="card"><img class="prob" src="${p.image}" alt="Qualifying exam problem"></div>
-  <p class="meta">${p.exam} · ${p.sessionName} · Problem ${p.number} · <a href="${p.source}">original exam PDF</a></p>
-  ${p.solution?`<details class="sol"><summary>Show solution</summary><div class="card"><img class="prob" src="${p.solution}" alt="Solution"></div><p class="meta">Solution as included in the Rutgers PDF.</p></details>`:`<p class="meta"><i>No solution available for this problem yet.</i></p>`}
-  <nav><span>${prev?`<a href="?d=${prev}">← previous day</a>`:""}</span><span>${next?`<a href="?d=${next}">next day →</a>`:`<a href="./">today</a>`}</span></nav>`;
-  const days=Math.round((utc(today)-n0)/DAY);
-  for(let i=days;i>=0;i--){const s=ymd(n0+i*DAY),q=problems[idx(s)];
-    arch.insertAdjacentHTML("beforeend",`<li><a href="?d=${s}">${s}</a> — ${q.exam} ${q.sessionName} #${q.number}</li>`)}
+  date.textContent=pretty(d);
+  app.innerHTML=`<div class="card"><img class="prob" src="${p.image}" alt="Qualifying exam problem"></div>
+  <p class="meta">${p.exam} · ${p.sessionName} · Problem ${p.number} · <a href="${p.source}">exam PDF</a></p>
+  ${p.solution?`<details class="sol"><summary>Show solution</summary><div class="card"><img class="prob" src="${p.solution}" alt="Solution"></div></details>`:""}
+  <nav><span>${prev?`<a href="?d=${prev}">← Previous</a>`:""}</span><span>${next?`<a href="?d=${next}">Next →</a>`:""}</span></nav>`;
+  for(let i=Math.round((utc(today)-n0)/DAY);i>=0;i--){const s=ymd(n0+i*DAY);
+    arch.insertAdjacentHTML("beforeend",`<li><a href="?d=${s}">${s}</a></li>`)}
 });
 </script></body></html>
